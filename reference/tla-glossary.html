@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference — TLA+ glossary</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main class="page reference">
+
+  <header class="lesson-header">
+    <p class="kicker">Reference 02 &middot; TLA+ core</p>
+    <h1>TLA+ glossary</h1>
+    <p class="dek">Plain-English definitions for the words used in this workspace. One word, one meaning.</p>
+    <p class="meta"><a href="tla-core-cheatsheet.html">cheat sheet</a> &middot; <a href="../lessons/0001-tla-core-ideas.html">Lesson 01</a> &middot; print-friendly</p>
+  </header>
+
+  <section>
+    <h2>Core vocabulary</h2>
+    <dl>
+      <dt>Action</dt>
+      <dd>A formula that relates a state to the next state. It contains primed variables, such as <code>history' = Append(history[wf], e)</code>. <code>Next</code> is an action. An action is a predicate on steps, not a command.</dd>
+
+      <dt>Behaviour</dt>
+      <dd>An infinite sequence of states. A TLA+ specification describes a set of allowed behaviours. A property is true of a behaviour, not of a single state.</dd>
+
+      <dt>Enabled</dt>
+      <dd><code>ENABLED A</code> is true in a state if some next state satisfies the action <code>A</code>. Fairness talks about actions that are enabled.</dd>
+
+      <dt>Fairness</dt>
+      <dd>An assumption about which enabled actions must eventually happen. Weak fairness rules out permanent neglect; strong fairness rules out starvation that keeps becoming possible again. Fairness is what turns &ldquo;could finish&rdquo; into &ldquo;must eventually finish&rdquo; under the stated assumptions.</dd>
+
+      <dt>Invariant</dt>
+      <dd>A state formula that is true in every reachable state. Every invariant is a safety property. <code>TypeOK</code> in <code>Durable.tla</code> is an invariant.</dd>
+
+      <dt>Liveness</dt>
+      <dd>A property that something good eventually happens. No finite prefix can refute it; you have to look at the whole infinite behaviour. <code>Liveness</code> in <code>Durable.tla</code> says every workflow eventually reaches a terminal state.</dd>
+
+      <dt>Model</dt>
+      <dd>A finite assignment to the constants, plus model-checker configuration, that TLC explores. A passing model does not prove the spec correct for every possible value; it checks one bounded instance.</dd>
+
+      <dt>Model checker</dt>
+      <dd>A tool that explores the reachable states of a spec and looks for a behaviour that violates a property. TLC is the standard TLA+ model checker. It returns an error trace when it finds a violation.</dd>
+
+      <dt>Safety</dt>
+      <dd>A property that nothing bad happens. A finite prefix is enough to refute it. <code>AppendOnly</code>, <code>TerminalFinal</code>, and the <code>S_*</code> properties in <code>Durable.tla</code> are safety properties.</dd>
+
+      <dt>Specification (spec)</dt>
+      <dd>A temporal formula describing the allowed behaviours. The usual shape is <code>Init /\ [][Next]_vars /\ Fairness</code>. A spec is not a program; it does not run.</dd>
+
+      <dt>State</dt>
+      <dd>An assignment of values to variables. A state can assign any value to any variable; TLA+ variables are not typed by the language. <code>TypeOK</code> is how a spec states its intended types.</dd>
+
+      <dt>Step</dt>
+      <dd>A pair of states: the current state and the next state. An action is true or false of a step.</dd>
+
+      <dt>Stuttering</dt>
+      <dd>A step in which every variable in <code>vars</code> stays the same. <code>[A]_vars</code> allows either an <code>A</code> step or a stuttering step. Stuttering is how TLA+ models a system that is waiting, crashed, or finished.</dd>
+
+      <dt>Temporal property</dt>
+      <dd>A property of whole behaviours, not of a single state. Safety and liveness are the two main kinds. Written with temporal operators such as <code>[]</code> and <code>&lt;&gt;</code>.</dd>
+
+      <dt>Weak fairness (WF)</dt>
+      <dd>If an action is eventually always enabled, it eventually happens. It rules out an action being ignored forever once it has become continuously possible.</dd>
+
+      <dt>Strong fairness (SF)</dt>
+      <dd>If an action is always eventually enabled, it eventually happens. It rules out starvation even when the action keeps becoming possible again and again.</dd>
+
+      <dt>Counterexample / error trace</dt>
+      <dd>A behaviour, or a finite prefix of one, that violates a property. TLC prints it as a sequence of states so you can see where the design went wrong.</dd>
+
+      <dt>Refinement <span class="muted">(out of scope for now)</span></dt>
+      <dd>A mapping that shows one specification implements another. Useful for connecting a low-level design to a high-level one, but not needed to read the spine of <code>Durable.tla</code>.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>How to use this glossary</h2>
+    <p>When a lesson uses a word in <strong>bold</strong>, this page is the authority. If the spec and this page disagree about a word, one of them is wrong; fix it in the same change.</p>
+    <p>The glossary is deliberately small. It covers the words needed for core TLA+ and the <code>Durable.tla</code> spec. It does not try to cover all of TLA+.</p>
+  </section>
+
+  <footer class="lesson-footer">
+    <p>See also: <a href="tla-core-cheatsheet.html">TLA+ core cheat sheet</a> &middot; <a href="../lessons/0001-tla-core-ideas.html">Lesson 01 &mdash; TLA+ in one page</a>.</p>
+    <p>Sources: <a href="https://lamport.azurewebsites.net/tla/safety-liveness.pdf">Lamport, <em>Safety, Liveness, and Fairness</em></a> &middot; <a href="https://learntla.com/core/temporal-logic.html">Wayne, <em>Learn TLA+ &mdash; Temporal Properties</em></a>.</p>
+  </footer>
+
+</main>
+</body>
+</html>

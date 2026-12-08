@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference — TLA+ core cheat sheet</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main class="page reference">
+
+  <header class="lesson-header">
+    <p class="kicker">Reference 01 &middot; TLA+ core</p>
+    <h1>TLA+ core cheat sheet</h1>
+    <p class="dek">The smallest set of symbols and questions needed to read <code>Durable.tla</code>. Keep this open beside the spec.</p>
+    <p class="meta"><a href="../lessons/0001-tla-core-ideas.html">Lesson 01</a> &middot; <a href="tla-glossary.html">glossary</a> &middot; print-friendly</p>
+  </header>
+
+  <section>
+    <h2>The spine</h2>
+<pre><code>VARIABLES x, y, z
+vars == &lt;&lt;x, y, z&gt;&gt;
+
+Init == ...
+Next == ...
+
+Spec == Init /\ [][Next]_vars /\ Fairness</code></pre>
+    <p><code>Init</code> is a state formula. <code>Next</code> is an action. <code>Spec</code> is a temporal formula: a predicate on whole behaviours.</p>
+  </section>
+
+  <section>
+    <h2>Symbols</h2>
+    <table>
+      <thead>
+        <tr><th>Symbol</th><th>Read as</th><th>Meaning</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>x'</code></td><td>x prime</td><td>The value of <code>x</code> in the next state. A formula containing primes is an action.</td></tr>
+        <tr><td><code>[A]_v</code></td><td>A sub v</td><td><code>A \/ UNCHANGED v</code>. A step is an <code>A</code> step, or leaves <code>v</code> unchanged.</td></tr>
+        <tr><td><code>&lt;&lt;A&gt;&gt;_v</code></td><td>A angle v</td><td><code>A /\ (v' # v)</code>. An <code>A</code> step that actually changes <code>v</code>.</td></tr>
+        <tr><td><code>[]P</code></td><td>always P</td><td><code>P</code> is true in every state of the behaviour.</td></tr>
+        <tr><td><code>&lt;&gt;P</code></td><td>eventually P</td><td><code>P</code> is true in some state of the behaviour.</td></tr>
+        <tr><td><code>P ~&gt; Q</code></td><td>P leads to Q</td><td>If <code>P</code> is true, then <code>Q</code> is true now or in some future state.</td></tr>
+        <tr><td><code>[]&lt;&gt;P</code></td><td>always eventually P</td><td><code>P</code> is true infinitely often.</td></tr>
+        <tr><td><code>&lt;&gt;[]P</code></td><td>eventually always P</td><td>From some point on, <code>P</code> is true forever.</td></tr>
+        <tr><td><code>WF_v(A)</code></td><td>weak fairness</td><td>If <code>A</code> is eventually always enabled, then <code>A</code> eventually happens.</td></tr>
+        <tr><td><code>SF_v(A)</code></td><td>strong fairness</td><td>If <code>A</code> is always eventually enabled, then <code>A</code> eventually happens.</td></tr>
+        <tr><td><code>ENABLED A</code></td><td>enabled</td><td>Some next state satisfies <code>A</code>.</td></tr>
+        <tr><td><code>UNCHANGED v</code></td><td>unchanged v</td><td><code>v' = v</code>. Every variable must be assigned or unchanged by an action.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Safety vs liveness</h2>
+    <table>
+      <thead>
+        <tr><th></th><th>Safety</th><th>Liveness</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Plain English</td><td>Nothing bad happens.</td><td>Something good eventually happens.</td></tr>
+        <tr><td>Counterexample</td><td>A finite prefix.</td><td>An infinite behaviour.</td></tr>
+        <tr><td>Typical shape</td><td><code>[]Inv</code>, <code>[][Action]_v</code></td><td><code>&lt;&gt;Good</code>, <code>P ~&gt; Q</code></td></tr>
+        <tr><td>Checked by TLC as</td><td>Invariant or property</td><td>Property (usually with fairness)</td></tr>
+        <tr><td>Durable.tla</td><td><code>TypeOK</code>, <code>S_WellFormed</code>, <code>S_ReplayConsistent</code>, <code>S_ActivityAgree</code>, <code>AppendOnly</code>, <code>TerminalFinal</code></td><td><code>Liveness</code></td></tr>
+      </tbody>
+    </table>
+    <p><strong>Quick test:</strong> can one finite run of steps prove it false? If yes, it is safety. If you need to see the rest of forever, it is liveness.</p>
+  </section>
+
+  <section>
+    <h2>Read any spec in seven questions</h2>
+    <ol>
+      <li><strong>Variables:</strong> what does each one represent?</li>
+      <li><strong>Init:</strong> which states may a behaviour start in?</li>
+      <li><strong>Next:</strong> what are the top-level disjuncts? Each one is an action.</li>
+      <li><strong>vars:</strong> does every action assign every variable, or say <code>UNCHANGED</code>?</li>
+      <li><strong>Stuttering:</strong> where can the system take a step that changes nothing?</li>
+      <li><strong>Fairness:</strong> which actions are assumed to eventually happen?</li>
+      <li><strong>Properties:</strong> which are safety, which are liveness, and what do they promise?</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Map of <code>Durable.tla</code></h2>
+    <table>
+      <thead>
+        <tr><th>Lines</th><th>What</th><th>Read it as</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>16&ndash;22</td><td><code>CONSTANTS</code></td><td>The model&rsquo;s knobs: workers, workflows, steps, retry bound, crash budget, version check.</td></tr>
+        <tr><td>24&ndash;31</td><td><code>VARIABLES</code>, <code>vars</code></td><td>The whole state: event history, workflow queue, worker snapshots, activity status, crash count.</td></tr>
+        <tr><td>36&ndash;54</td><td>Events, <code>Decide</code></td><td>The deterministic replayed workflow program.</td></tr>
+        <tr><td>59&ndash;65</td><td><code>Init</code></td><td>Every workflow starts with <code>Started</code> and a queued task; workers idle; no crashes.</td></tr>
+        <tr><td>79&ndash;121</td><td>Workflow-task actions</td><td>Poll, commit, lease expire, worker crash.</td></tr>
+        <tr><td>126&ndash;152</td><td>Activity actions</td><td>Start, complete, fail an attempt; bounded retries.</td></tr>
+        <tr><td>154&ndash;163</td><td><code>Done</code>, <code>Next</code></td><td>Terminal stuttering, plus every allowed action.</td></tr>
+        <tr><td>165&ndash;173</td><td><code>Fairness</code>, <code>Spec</code></td><td>Weak fairness for polling, committing, lease expiry, and activities.</td></tr>
+        <tr><td>178&ndash;196</td><td><code>TypeOK</code>, <code>WellFormed</code></td><td>Safety: shapes and ordering of histories.</td></tr>
+        <tr><td>198&ndash;205</td><td><code>S_ReplayConsistent</code></td><td>Safety: workflow events match a replay of the prefix.</td></tr>
+        <tr><td>207&ndash;212</td><td><code>S_ActivityAgree</code></td><td>Safety: activity bookkeeping agrees with history; retry bound holds.</td></tr>
+        <tr><td>214&ndash;220</td><td><code>AppendOnly</code>, <code>TerminalFinal</code></td><td>Safety: history only grows; terminal workflows never change.</td></tr>
+        <tr><td>222&ndash;223</td><td><code>Liveness</code></td><td>Liveness: every workflow eventually reaches a terminal state.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Sources</h2>
+    <ul>
+      <li><a href="https://lamport.azurewebsites.net/video/videos.html">Leslie Lamport, <em>The TLA+ Video Course</em></a> &mdash; Lectures 1&ndash;2 are the best first pass.</li>
+      <li><a href="https://lamport.azurewebsites.net/tla/book.html">Leslie Lamport, <em>Specifying Systems</em></a> &mdash; the reference book, free to download.</li>
+      <li><a href="https://lamport.azurewebsites.net/tla/summary-standalone.pdf">Lamport, TLA+ cheat sheet</a> &mdash; the official 7-page summary.</li>
+      <li><a href="https://lamport.azurewebsites.net/tla/safety-liveness.pdf">Lamport, <em>Safety, Liveness, and Fairness</em></a> &mdash; precise definitions.</li>
+      <li><a href="https://learntla.com/core/temporal-logic.html">Hillel Wayne, <em>Learn TLA+ &mdash; Temporal Properties</em></a> &mdash; programmer-friendly.</li>
+      <li><a href="https://www.hillelwayne.com/post/safety-and-liveness/">Hillel Wayne, <em>Safety and Liveness Properties</em></a> &mdash; examples and intuition.</li>
+    </ul>
+  </section>
+
+  <footer class="lesson-footer">
+    <p>Reference documents are the compressed essence of the lessons. Lessons: <a href="../lessons/0001-tla-core-ideas.html">01 &mdash; TLA+ in one page</a>.</p>
+    <p>Glossary: <a href="tla-glossary.html">TLA+ glossary</a>.</p>
+  </footer>
+
+</main>
+</body>
+</html>

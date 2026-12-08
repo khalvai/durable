@@ -11,7 +11,7 @@ such as "ubiquitous language," "aggregate root," or "unit of work." Those words
 are not in the code, and using them would add assumptions the project does not
 make. Section 6 lists them, with the plain words used instead.
 
----
+--- 
 
 ## How to use this document
 
@@ -100,7 +100,7 @@ These objects exist when a run is created. They are what the engine handles.
 | **Step** | One piece of work inside a run, identified by `(runId, index)`. It carries status, attempts, retry snapshot, idempotency key, output, and error. | `Step` (`src/domain/types.ts`) |
 | **Attempt** | One execution or compensation try of a step: `kind`, `attemptNumber`, `workerId`, status, error, timestamps. | `Attempt` (`src/domain/types.ts`) |
 | **Lease** | Temporary ownership of a step by a worker, with an expiry time. Stored as `lease_owner` + `lease_expires_at` on the `steps` row; not exposed on `Step`. | `steps.lease_owner`, `steps.lease_expires_at` (`src/db/database.ts`) |
-| **Worker** | A process that polls for, claims, and executes steps. Identified by `workerId`. | `WorkflowEngine`, `workerId` (`src/engine/engine.ts`) |
+|
 | **Engine** | The execution loop: recover leases, claim due steps, execute, save the outcome. | `WorkflowEngine` (`src/engine/engine.ts`) |
 | **Claim** | To take a step for execution: set `running`, set the lease, increment `attempts`, insert an `Attempt`. | `RunStore.claimNext()` (`src/engine/store.ts`) |
 | **Fencing** | Rejecting a result from a worker that no longer owns the step, by checking `lease_owner` and `attempts` in the update. | `markStepSucceeded()` / `failStep()` guards (`src/engine/store.ts`) |

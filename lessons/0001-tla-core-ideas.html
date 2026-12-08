@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lesson 01 — TLA+ in one page</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main class="page">
+
+  <header class="lesson-header">
+    <p class="kicker">Lesson 01 &middot; TLA+ core</p>
+    <h1>TLA+ in one page</h1>
+    <p class="dek">Enough TLA+ to read <code>Durable.tla</code> and explain what it promises &mdash; without the mathematics.</p>
+    <p class="meta">About 12 minutes &middot; quiz at the end &middot; <a href="../reference/tla-core-cheatsheet.html">cheat sheet</a></p>
+  </header>
+
+  <section class="win">
+    <p class="win-label">Today&rsquo;s win</p>
+    <p>You will be able to point at the three parts of <code>Spec == Init /\ [][Next]_vars /\ Fairness</code> and say what each one buys you &mdash; and tell a safety property from a liveness property in <code>Durable.tla</code>.</p>
+  </section>
+
+  <section id="idea">
+    <h2>1. One idea: a spec is a set of timelines</h2>
+
+    <p>TLA+ is a language for writing down a system&rsquo;s <em>allowed behaviours</em>. A <strong>behaviour</strong> is an infinite sequence of states. A <strong>state</strong> is just an assignment of values to variables. The spec does not run; it describes. A model checker such as TLC then explores the finite state space you give it and looks for a behaviour that breaks a property.</p>
+
+    <aside class="sidenote"><strong>Why &ldquo;infinite&rdquo;?</strong> Because TLA+ models a system that keeps taking steps forever. A finished system does not stop; it stutters. We will come back to this in section 3.</aside>
+
+    <p>That is the whole mental model. The rest of TLA+ is notation for saying which behaviours are legal and which properties they must satisfy. Lamport&rsquo;s stated idea is &ldquo;the best way to describe things precisely is with simple mathematics.&rdquo; You do not need the mathematics to read the shape of a spec.<a href="#src-lamport-video" class="src">1</a></p>
+
+    <div class="callout">
+      <p><strong>The 20-second version.</strong> <code>Init</code> picks the starting states. <code>Next</code> picks the legal steps. <code>[]</code> says &ldquo;always.&rdquo; <code>Fairness</code> rules out timelines where nothing ever happens. Safety says &ldquo;nothing bad happens&rdquo;; liveness says &ldquo;something good eventually happens.&rdquo;</p>
+    </div>
+  </section>
+
+  <section id="skeleton">
+    <h2>2. The skeleton every spec shares</h2>
+
+    <p>Almost every TLA+ system spec has the same four-line spine. <code>Durable.tla</code> is no exception.</p>
+
+<pre><code>VARIABLES history, wfTask, wk, act, crashes
+vars == &lt;&lt;history, wfTask, wk, act, crashes&gt;&gt;
+
+Init == ...
+Next == ...
+
+Spec == Init /\ [][Next]_vars /\ Fairness</code></pre>
+
+    <p><strong><code>VARIABLES</code></strong> is the state. <code>vars</code> is just a tuple that names the whole state, so the rest of the spec can say &ldquo;the state&rdquo; without listing every variable.</p>
+
+    <p><strong><code>Init</code></strong> is a state formula: it is true exactly of the states a behaviour may start in. In <code>Durable.tla</code>, every workflow begins with a <code>Started</code> event and a queued workflow task; workers are idle; no activity has run; no crashes have happened yet.</p>
+
+    <p><strong><code>Next</code></strong> is an <em>action</em>: a formula relating the current state to the next state. Primed variables refer to the next state. So <code>history' = Append(history[wf], e)</code> is not an assignment statement; it is a claim that in the next state, <code>history[wf]</code> is the old history with <code>e</code> appended. <code>Next</code> is usually a disjunction of every allowed action: poll, commit, crash, lease expire, activity start, activity complete, activity fail, or finish.</p>
+
+    <p><strong><code>[][Next]_vars</code></strong> is where most beginners pause. <code>[]</code> means &ldquo;always.&rdquo; <code>[A]_v</code> means <code>A \/ UNCHANGED v</code>. So every step is either a <code>Next</code> step or a step where every variable in <code>vars</code> stays the same. That second case is called <strong>stuttering</strong>. It is how TLA+ lets a system be idle, crashed, or finished without inventing a special &ldquo;stopped&rdquo; state.<a href="#src-learntla-temporal" class="src">2</a></p>
+
+    <p><strong><code>Fairness</code></strong> is the extra assumption that rules out an infinite stutter. If a workflow is queued forever, every step is still a legal stutter, so <code>Next</code> alone does not promise progress. Fairness does.</p>
+
+    <div class="spec-anatomy" data-reveal-group>
+      <div class="spec-line" role="group" aria-label="Anatomy of a TLA+ specification">
+        <span>Spec == </span><button class="spec-part" type="button" data-reveal-target="init" aria-expanded="false">Init</button><span> /\ </span><button class="spec-part" type="button" data-reveal-target="next" aria-expanded="false">[][Next]_vars</button><span> /\ </span><button class="spec-part" type="button" data-reveal-target="fairness" aria-expanded="false">Fairness</button>
+      </div>
+      <div class="spec-panels">
+        <div class="spec-panel" data-reveal-panel="init">
+          <strong>Init &mdash; where may a behaviour start?</strong>
+          <p>A state formula, true only of legal starting states. It says nothing about what happens next. In <code>Durable.tla</code>, it creates the first <code>Started</code> event for every workflow and queues the first workflow task.</p>
+        </div>
+        <div class="spec-panel" data-reveal-panel="next">
+          <strong>[][Next]_vars &mdash; what steps are allowed?</strong>
+          <p>Always, every step is a <code>Next</code> step or a stuttering step. The stutter is not a bug; it is the escape hatch that lets the model represent a system that is waiting, crashed, or done. Without it, a finished system would deadlock.</p>
+        </div>
+        <div class="spec-panel" data-reveal-panel="fairness">
+          <strong>Fairness &mdash; what must eventually happen?</strong>
+          <p>A liveness assumption. It says an action that remains enabled cannot be ignored forever. Fairness is what turns &ldquo;the workflow could finish&rdquo; into &ldquo;the workflow must eventually finish, under these assumptions.&rdquo;</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="safety-liveness">
+    <h2>3. Two kinds of promises: safety and liveness</h2>
+
+    <p>Every property you will meet in <code>Durable.tla</code> is either a safety property or a liveness property.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Safety</th>
+          <th>Liveness</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Plain English</td>
+          <td>Nothing bad happens.</td>
+          <td>Something good eventually happens.</td>
+        </tr>
+        <tr>
+          <td>How to refute it</td>
+          <td>Find a finite prefix that breaks it.</td>
+          <td>Show the good thing never happens.</td>
+        </tr>
+        <tr>
+          <td>Typical shape</td>
+          <td><code>[]Invariant</code>, <code>[][Action]_v</code></td>
+          <td><code>&lt;&gt;Good</code>, <code>P ~&gt; Q</code></td>
+        </tr>
+        <tr>
+          <td>In <code>Durable.tla</code></td>
+          <td><code>TypeOK</code>, <code>S_WellFormed</code>, <code>S_ReplayConsistent</code>, <code>S_ActivityAgree</code>, <code>AppendOnly</code>, <code>TerminalFinal</code></td>
+          <td><code>Liveness</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p><code>AppendOnly</code> is a safety property even though it uses <code>[]</code>: it says the event history never shrinks. A finite prefix can catch a shrink. <code>Liveness</code> is not safety: no finite prefix can prove that a workflow will <em>never</em> finish. You have to look at the whole infinite behaviour.<a href="#src-hillel-safety" class="src">3</a></p>
+
+    <p>One subtlety is worth noticing now. <code>Done == AllDone /\ UNCHANGED vars</code> in <code>Durable.tla</code> is not a deadlock. It is the terminal stuttering step that lets a finished system keep taking steps forever. Without it, a finished system would have no next step, and TLC would report a deadlock. In TLA+, specs do not stop; they stutter.</p>
+
+    <aside class="sidenote"><strong>Rule of thumb.</strong> Could one finite run of steps prove the property false? If yes, it is safety. If you need to see the rest of forever, it is liveness.</aside>
+  </section>
+
+  <section id="fairness">
+    <h2>4. Why fairness exists</h2>
+
+    <p><code>Next</code> says what <em>may</em> happen. Fairness says what <em>must</em> eventually happen. The two standard forms are weak fairness and strong fairness:</p>
+
+<pre><code>WF_vars(A) == &lt;&gt;[](ENABLED &lt;&lt;A&gt;&gt;_vars) =&gt; []&lt;&gt;&lt;&lt;A&gt;&gt;_vars
+SF_vars(A) == []&lt;&gt;(ENABLED &lt;&lt;A&gt;&gt;_vars) =&gt; []&lt;&gt;&lt;&lt;A&gt;&gt;_vars</code></pre>
+
+    <p>Read <code>WF</code> as: if <code>A</code> is eventually always enabled, then <code>A</code> eventually happens. Read <code>SF</code> as: if <code>A</code> is always eventually enabled, then <code>A</code> eventually happens. Weak fairness rules out permanent neglect; strong fairness rules out starvation that keeps becoming possible again.<a href="#src-hillel-fairness" class="src">4</a></p>
+
+    <p><code>Durable.tla</code> uses <code>WF_vars</code> for polling, committing, lease expiry, and activity start/complete/fail. Read the <code>Fairness</code> block as: no workflow task is ignored forever, and no activity is starved forever.</p>
+
+    <p>Fairness is an assumption, not a theorem. If the real scheduler really can starve a worker, the assumption is false, and the liveness result does not apply. That is why the spec makes the assumption explicit.</p>
+  </section>
+
+  <section id="read-durable">
+    <h2>5. Read <code>Durable.tla</code> in 60 seconds</h2>
+
+    <p>Open <code>Durable.tla</code> beside this table. You do not need to understand every action to read the spine.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>You see</th>
+          <th>Say this</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>VARIABLES history, wfTask, wk, act, crashes</code></td>
+          <td>The state is the event history, queue status, worker snapshots, activity status, and crash count.</td>
+        </tr>
+        <tr>
+          <td><code>Init == ...</code></td>
+          <td>Every workflow starts with <code>Started</code> and a queued workflow task; workers are idle; activities have not run.</td>
+        </tr>
+        <tr>
+          <td><code>Next == ...</code></td>
+          <td>One of: poll, commit, crash, lease expire, activity start/complete/fail, or terminal stutter.</td>
+        </tr>
+        <tr>
+          <td><code>Spec == Init /\ [][Next]_vars /\ Fairness</code></td>
+          <td>All allowed timelines: start legally, take only legal steps, and assume fair scheduling.</td>
+        </tr>
+        <tr>
+          <td><code>S_*</code>, <code>AppendOnly</code>, <code>TerminalFinal</code></td>
+          <td>Safety: these must hold in every state or every step.</td>
+        </tr>
+        <tr>
+          <td><code>Liveness == ... &lt;&gt;(IsTerminal(...))</code></td>
+          <td>Liveness: under fairness and bounded crashes, every workflow eventually terminates.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>The <code>CONSTANTS</code> are the knobs: <code>Workers</code>, <code>Workflows</code>, <code>Steps</code>, <code>MaxAttempts</code>, <code>MaxCrashes</code>, and <code>VersionCheck</code>. TLC checks one finite assignment at a time; the spec is a template for many models. <code>MaxCrashes</code> is an environment budget, not a design choice. <code>VersionCheck</code> toggles the optimistic-concurrency check the spec is testing.</p>
+
+    <p>Trace one workflow from <code>Started</code> to <code>WfCompleted</code> in the <code>history</code> variable. Then trace the same workflow with <code>VersionCheck = FALSE</code> and see which property starts to matter.</p>
+  </section>
+
+  <section id="quiz">
+    <h2>6. Check yourself</h2>
+
+    <p>Answer from memory. Each question gives feedback as soon as you choose.</p>
+
+    <div class="quiz" data-quiz>
+      <article class="quiz-question" data-question>
+        <h3>1. Which clause picks the legal starting states?</h3>
+        <div class="quiz-options">
+          <button class="quiz-option" type="button">The <code>Next</code> clause</button>
+          <button class="quiz-option" type="button" data-correct="true">The <code>Init</code> clause</button>
+          <button class="quiz-option" type="button">The <code>vars</code> clause</button>
+          <button class="quiz-option" type="button">The <code>Fairness</code> clause</button>
+        </div>
+        <div class="quiz-feedback" aria-live="polite"></div>
+        <div class="quiz-explanation" hidden><code>Init</code> is a state formula. It is true only of states the spec may start in. <code>Next</code> describes steps, not starts.</div>
+      </article>
+
+      <article class="quiz-question" data-question>
+        <h3>2. What does <code>[][Next]_vars</code> permit besides a <code>Next</code> step?</h3>
+        <div class="quiz-options">
+          <button class="quiz-option" type="button">A fairness step</button>
+          <button class="quiz-option" type="button">A terminal step</button>
+          <button class="quiz-option" type="button">A starting step</button>
+          <button class="quiz-option" type="button" data-correct="true">A stuttering step</button>
+        </div>
+        <div class="quiz-feedback" aria-live="polite"></div>
+        <div class="quiz-explanation" hidden><code>[A]_v</code> is <code>A \/ UNCHANGED v</code>. So a step may satisfy <code>Next</code>, or leave every variable in <code>vars</code> unchanged. That second case is stuttering.</div>
+      </article>
+
+      <article class="quiz-question" data-question>
+        <h3>3. Which of these is a liveness property in <code>Durable.tla</code>?</h3>
+        <div class="quiz-options">
+          <button class="quiz-option" type="button" data-correct="true">Every workflow will finish</button>
+          <button class="quiz-option" type="button">History cannot ever shrink</button>
+          <button class="quiz-option" type="button">Retries always stay bounded</button>
+          <button class="quiz-option" type="button">Events keep their shape</button>
+        </div>
+        <div class="quiz-feedback" aria-live="polite"></div>
+        <div class="quiz-explanation" hidden><code>Liveness == \A wf \in Workflows : &lt;&gt;(IsTerminal(history[wf]))</code>. A finite prefix cannot prove that a workflow will never finish, so this is not safety.</div>
+      </article>
+
+      <article class="quiz-question" data-question>
+        <h3>4. Which clause rules out a run that stutters forever before finishing?</h3>
+        <div class="quiz-options">
+          <button class="quiz-option" type="button">The <code>Next</code> clause</button>
+          <button class="quiz-option" type="button">The <code>vars</code> clause</button>
+          <button class="quiz-option" type="button" data-correct="true">The <code>Fairness</code> clause</button>
+          <button class="quiz-option" type="button">The <code>Init</code> clause</button>
+        </div>
+        <div class="quiz-feedback" aria-live="polite"></div>
+        <div class="quiz-explanation" hidden>Fairness is a liveness assumption. It says an action that remains enabled cannot be ignored forever. <code>Next</code> alone permits infinite stuttering.</div>
+      </article>
+
+      <article class="quiz-question" data-question>
+        <h3>5. <code>WF_vars(A)</code> says that if <code>A</code> is eventually always enabled, then&hellip;</h3>
+        <div class="quiz-options">
+          <button class="quiz-option" type="button">A never happens</button>
+          <button class="quiz-option" type="button" data-correct="true">A eventually happens</button>
+          <button class="quiz-option" type="button">A always happens</button>
+          <button class="quiz-option" type="button">A sometimes stutters</button>
+        </div>
+        <div class="quiz-feedback" aria-live="polite"></div>
+        <div class="quiz-explanation" hidden>Weak fairness rules out starvation: once <code>A</code> can run and stays runnable, it must eventually run. It does not say <code>A</code> runs immediately, or that it runs every step.</div>
+      </article>
+
+      <p class="quiz-score" data-quiz-score hidden></p>
+    </div>
+  </section>
+
+  <section id="next">
+    <h2>7. Your primary source</h2>
+
+    <p>Watch the first two lectures of Leslie Lamport&rsquo;s <a href="https://lamport.azurewebsites.net/video/videos.html">TLA+ Video Course</a>. They cover exactly this mental model, from the inventor: what TLA+ is, why state machines are the right picture, and how a spec is written.</p>
+
+    <ul>
+      <li><a href="https://lamport.azurewebsites.net/video/intro.html">Lecture 1 &mdash; Introduction to TLA+</a> (21 min)</li>
+      <li><a href="https://lamport.azurewebsites.net/video/smintla.html">Lecture 2 &mdash; State Machines in TLA+</a> (16 min)</li>
+    </ul>
+
+    <p>If you prefer reading, start with Hillel Wayne&rsquo;s <a href="https://learntla.com/intro/conceptual-overview.html">Conceptual Overview</a> or the first chapter of Lamport&rsquo;s <a href="https://lamport.azurewebsites.net/tla/book.html"><em>Specifying Systems</em></a>.</p>
+
+    <div class="skip">
+      <h2>What we are deliberately skipping</h2>
+      <p>These are real TLA+, but you do not need them to read the spine of <code>Durable.tla</code>:</p>
+      <ul>
+        <li>Refinement and implementation (spec A implements spec B)</li>
+        <li>TLAPS proofs</li>
+        <li>PlusCal</li>
+        <li>Set theory, functions, records, and <code>EXCEPT</code></li>
+        <li>TLC internals and model configuration</li>
+      </ul>
+    </div>
+
+    <p><strong>Next lesson:</strong> stuttering, fairness, and how TLC turns a broken property into a counterexample. That is where the model checker starts to feel useful.</p>
+
+    <p>Questions? Ask me. I am your teacher for this workspace, and I can walk through any line of <code>Durable.tla</code> with you.</p>
+  </section>
+
+  <footer class="lesson-footer">
+    <p><strong>Sources.</strong> <a id="src-lamport-video" href="https://lamport.azurewebsites.net/video/videos.html">Lamport, <em>The TLA+ Video Course</em></a> &middot; <a id="src-learntla-temporal" href="https://learntla.com/core/temporal-logic.html">Wayne, <em>Learn TLA+ &mdash; Temporal Properties</em></a> &middot; <a id="src-hillel-safety" href="https://www.hillelwayne.com/post/safety-and-liveness/">Wayne, <em>Safety and Liveness Properties</em></a> &middot; <a id="src-hillel-fairness" href="https://www.hillelwayne.com/post/fairness/">Wayne, <em>Weak and Strong Fairness</em></a> &middot; <a href="https://lamport.azurewebsites.net/tla/safety-liveness.pdf">Lamport, <em>Safety, Liveness, and Fairness</em></a></p>
+    <p>Reference: <a href="../reference/tla-core-cheatsheet.html">TLA+ core cheat sheet</a> &middot; <a href="../reference/tla-glossary.html">glossary</a></p>
+    <p>Teaching workspace: <a href="../MISSION.md">mission</a> &middot; <a href="../RESOURCES.md">resources</a> &middot; <a href="../learning-records/0001-starting-point.md">learning record</a></p>
+  </footer>
+
+</main>
+<script src="../assets/lesson.js" defer></script>
+</body>
+</html>

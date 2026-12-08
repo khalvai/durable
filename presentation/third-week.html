@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#03050a" />
+    <title>My Week with TLA+ — Weekly Update</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .spec-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: clamp(10.5px, 1.25vmin, 14px);
+      }
+
+      .spec-table th {
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--border-strong);
+        color: var(--muted-2);
+        font-family: var(--mono);
+        font-size: clamp(8.5px, 0.98vmin, 11px);
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-align: left;
+        text-transform: uppercase;
+      }
+
+      .spec-table td {
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        color: var(--muted);
+        vertical-align: top;
+      }
+
+      .spec-table td:first-child {
+        color: var(--text);
+        font-family: var(--mono);
+        white-space: nowrap;
+      }
+
+      .status-done {
+        color: var(--green);
+      }
+
+      .status-next {
+        color: var(--amber);
+      }
+
+      .status-todo {
+        color: var(--muted-2);
+      }
+
+      .slide .card p {
+        font-size: clamp(11px, 1.3vmin, 14px);
+      }
+
+      .slide .card h3 {
+        font-size: clamp(13px, 1.55vmin, 17px);
+      }
+
+      .tight-lede {
+        max-width: 78ch;
+      }
+
+      .promise-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .promise-list li {
+        position: relative;
+        padding-left: 18px;
+        color: var(--muted);
+        font-size: clamp(11px, 1.3vmin, 14px);
+        line-height: 1.45;
+      }
+
+      .promise-list li::before {
+        content: "—";
+        position: absolute;
+        left: 0;
+        color: var(--teal);
+      }
+
+      .video-card {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        height: 100%;
+      }
+
+      .video-kicker {
+        color: var(--teal);
+        font-family: var(--mono);
+        font-size: clamp(9px, 1.05vmin, 12px);
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .video-title {
+        margin: 0;
+        color: var(--heading);
+        font-size: clamp(17px, 2.1vmin, 26px);
+        line-height: 1.15;
+        letter-spacing: -0.015em;
+      }
+
+      .video-meta {
+        color: var(--muted-2);
+        font-size: clamp(10.5px, 1.2vmin, 13px);
+        line-height: 1.5;
+      }
+
+      .video-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        width: fit-content;
+        padding: 8px 12px;
+        border: 1px solid rgba(45, 212, 191, 0.35);
+        border-radius: 8px;
+        background: rgba(45, 212, 191, 0.08);
+        color: var(--teal);
+        font-family: var(--mono);
+        font-size: clamp(9.5px, 1.1vmin, 12.5px);
+        text-decoration: none;
+        word-break: break-all;
+      }
+
+      .video-link:hover {
+        background: rgba(45, 212, 191, 0.14);
+      }
+
+      .video-quote {
+        margin: 0;
+        padding-left: 14px;
+        border-left: 2px solid rgba(45, 212, 191, 0.4);
+        color: var(--text);
+        font-size: clamp(11.5px, 1.35vmin, 15px);
+        line-height: 1.5;
+      }
+
+      .confidence-card {
+        gap: clamp(10px, 1.4vmin, 16px);
+      }
+
+      .confidence-card.confident {
+        border-color: rgba(45, 212, 191, 0.36);
+        background: linear-gradient(160deg, rgba(45, 212, 191, 0.09), rgba(45, 212, 191, 0.015));
+      }
+
+      .confidence-card.unsure {
+        border-color: rgba(251, 191, 36, 0.28);
+        background: linear-gradient(160deg, rgba(251, 191, 36, 0.06), rgba(251, 191, 36, 0.01));
+      }
+
+      .question-card {
+        gap: 9px;
+      }
+
+      .question-num {
+        display: grid;
+        place-items: center;
+        width: clamp(24px, 2.8vmin, 32px);
+        height: clamp(24px, 2.8vmin, 32px);
+        border: 1px solid rgba(167, 139, 250, 0.45);
+        border-radius: 50%;
+        color: var(--violet);
+        font-family: var(--mono);
+        font-size: clamp(10px, 1.15vmin, 13px);
+      }
+    </style>
+  </head>
+
+  <body class="presenting">
+    <div class="progress" aria-hidden="true">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <main class="deck" id="deck">
+      <!-- 01 · TITLE -->
+
+      <section class="slide active" id="slide-1" data-title="Title">
+        <div class="slide-inner title-slide">
+          <div class="orb orb-a" aria-hidden="true"></div>
+          <div class="orb orb-b" aria-hidden="true"></div>
+
+          <div class="eyebrow">Software Verification · Weekly Update</div>
+
+          <h1>
+            My week<br />
+            <span class="gradient-text">with TLA+</span>
+          </h1>
+
+          <p class="lede">
+            A simple story: we started with the words and the written spec, read
+            more, watched a talk, and used Skills to learn TLA+.
+          </p>
+
+          <div class="badge-row">
+            <span class="badge">Glossary first</span>
+            <span class="badge">Paper</span>
+            <span class="badge">Video</span>
+            <span class="badge">Skills</span>
+          </div>
+
+          <div class="title-foot">
+            <span class="dot"></span>
+            Week 3 · 8 December 2026 · <code>Durable.tla</code>
+          </div>
+        </div>
+
+        <aside class="notes">
+          This is a short story of the week, not a deep technical talk. The
+          order was: define the words, read the written spec, read more about
+          TLA+ and the paper, watch a practical talk, and then use Skills to
+          learn the tool.
+        </aside>
+      </section>
+
+      <!-- 02 · THE WEEK AT A GLANCE -->
+
+      <section class="slide" id="slide-2" data-title="The week at a glance">
+        <div class="slide-inner">
+          <div class="slide-head">
+            <div class="eyebrow">01 · Overview</div>
+            <h2>The week at a glance</h2>
+          </div>
+
+          <p class="lede tight-lede">
+            Four steps, in the order they happened. The model came last; the
+            understanding came first.
+          </p>
+
+          <div class="timeline" style="grid-template-columns: repeat(4, 1fr)">
+            <div class="timeline-line" aria-hidden="true"></div>
+
+            <div class="t-card accent-card">
+              <div class="t-num">1</div>
+              <h3>Words and docs</h3>
+              <p>
+                We started with the glossary and the written spec already in the
+                codebase.
+              </p>
+            </div>
+
+            <div class="t-card">
+              <div class="t-num">2</div>
+              <h3>Read more</h3>
+              <p>
+                TLA+ material and the paper our professor co-authored.
+              </p>
+            </div>
+
+            <div class="t-card">
+              <div class="t-num">3</div>
+              <h3>Investigate</h3>
+              <p>
+                Watched a verification talk and saw TLA+ used in real software.
+              </p>
+            </div>
+
+            <div class="t-card">
+              <div class="t-num">4</div>
+              <h3>Learn with Skills</h3>
+              <p>
+                Short lessons, a glossary, and a cheat sheet, applied to
+                <code>Durable.tla</code>.
+              </p>
+            </div>
+          </div>
+
+          <div class="callout slim">
+            <span class="callout-kicker">The shape of the week</span>
+            <span>Vocabulary → theory → practice → tool.</span>
+          </div>
+        </div>
+
+        <aside class="notes">
+          The order matters. We did not start by writing TLA+. We started with
+          the words and the spec that were already in the repository, then read
+          more, then watched someone use it, then used Skills to learn it.
+        </aside>
+      </section>
+
+      <!-- 03 · STEP 1 · GLOSSARY + SPEC -->
+
+      <section class="slide" id="slide-3" data-title="Step 1 · Words and docs">
+        <div class="slide-inner">
+          <div class="slide-head">
+            <div class="eyebrow">02 · Step 1</div>
+            <h2>We started with the words and the spec</h2>
+          </div>
+
+          <p class="lede tight-lede">
+            Before TLA+, we made the existing vocabulary and written spec the
+            source of truth.
+          </p>
+
+          <div class="grid-3">
+            <div class="card guarantee">
+              <span class="card-tag">Glossary</span>
+              <h3>One word, one meaning</h3>
+              <p>
+                Workflow, run, step, attempt, lease, event — the same words in
+                the code, the tests, and the spec.
+              </p>
+            </div>
+
+            <div class="card guarantee">
+              <span class="card-tag accent">Written spec</span>
+              <h3>The property register</h3>
+              <p>
+                <code>docs/spec</code> describes the lifecycle and names the
+                safety and liveness claims as S1–S8 and L1–L2.
+              </p>
+            </div>
+
+            <div class="card guarantee">
+              <span class="card-tag">In the repo</span>
+              <h3>The spec lives with the code</h3>
+              <p>
+                The glossary and the spec sit in the codebase, so they are part
+                of the project rather than a separate document.
+              </p>
+            </div>
+          </div>
+
+          <div class="callout slim">
+            <span class="callout-kicker">Why start here</span>
+            <span>
+              We needed a shared language before we could write a formal model.
+            </span>
+          </div>
+        </div>
+
+        <aside class="notes">
+          This was the first attempt: make the existing docs the authority. The
+          glossary gave us one word, one meaning. The spec gave us the property
+          IDs and the lifecycle. That turned out to be necessary before reading
+          TLA+.
+        </aside>
+      </section>
+
+      <!-- 04 · STEP 2 · READ MORE -->
+
+      <section class="slide" id="slide-4" data-title="Step 2 · Read more">
+        <div class="slide-inner">
+          <div class="slide-head">
+            <div class="eyebrow">03 · Step 2</div>
+            <h2>Then we read more: TLA+ and the paper</h2>
+          </div>
+
+          <p class="lede tight-lede">
+            The glossary gave us the words. Reading more gave us the ideas
+            behind them.
+          </p>
+
+          <div class="grid-2">
+            <div class="card guarantee">
+              <span class="card-tag accent">TLA+</span>
+              <h3>The language</h3>
+              <p>
+                States, actions, behaviours, safety and liveness. Enough TLA+ to
+                read a spec and say what it promises.
+              </p>
+            </div>
+
+            <div class="card guarantee">
+              <span class="card-tag">The paper</span>
+              <h3>The background</h3>
+              <p>
+                The paper our professor co-authored connected the formal ideas
+                to the kind of system we are building.
+              </p>
+            </div>
+          </div>
+
+          <div class="callout slim">
+            <span class="callout-kicker">What each gave us</span>
+            <span>The paper gave the why; TLA+ gave the language.</span>
+          </div>
+        </div>
+
+        <aside class="notes">
+          I am not summarising the paper here. The point is that it moved us
+          from definitions to the actual method. TLA+ gave us a way to write the
+          method down precisely.
+        </aside>
+      </section>
+
+      <!-- 05 · STEP 3 · THE VIDEO -->
+
+      <section class="slide" id="slide-5" data-title="Step 3 · The video">
+        <div class="slide-inner">
+          <div class="slide-head">
+            <div class="eyebrow">04 · Step 3</div>
+            <h2>The talk that made it concrete</h2>
+          </div>
+
+          <p class="lede tight-lede">
+            I watched a principal engineer describe how her team uses TLA+ in
+            real software, not just in a textbook.
+          </p>
+
+          <div class="grid-2">
+            <div class="card guarantee video-card">
+              <span class="video-kicker">Video · AI Engineer Code Summit 2026</span>
+              <h3 class="video-title">All Code Is Slop (Except Mine)</h3>
+              <div class="video-meta">
+                Lauren Tan · Principal Engineer, SpaceXSI<br />
+                AI Engineer Code Summit 2026
+              </div>
+              <a
+                class="video-link"
+                href="https://www.youtube.com/watch?v=O_zcc6Xl12g"
+                target="_blank"
+                rel="noopener"
+              >
+                youtube.com/watch?v=O_zcc6Xl12g
+              </a>
+              <blockquote class="video-quote">
+                “We now use TLA+ to do some model checking of major user flows.”
+              </blockquote>
+            </div>
+
+            <div class="card guarantee">
+              <span class="card-tag accent">What I took from it</span>
+              <h3>Practical, not magical</h3>
+              <ul class="promise-list">
+                <li>TLA+ is used on real user flows, not only toy examples.</li>
+                <li>It finds bugs, but it is not a silver bullet.</li>
+                <li>It works best as one layer in a verification process.</li>
+                <li>The speaker was honest about what it does not solve.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout slim">
+            <span class="callout-kicker">Why it helped</span>
+            <span>
+              It was the first time TLA+ looked like something a team could
+              actually use.
+            </span>
+          </div>
+        </div>
+
+        <aside class="notes">
+          This is the talk I watched. The useful part was not the hype. It was
+          the honesty: formal verification is another layer, not a silver
+          bullet. The link is on the slide.
+        </aside>
+      </section>
+
+      <!-- 06 · STEP 4 · SKILLS -->
+
+      <section class="slide" id="slide-6" data-title="Step 4 · Skills">
+        <div class="slide-inner">
+          <div class="slide-head">
+            <div class="eyebrow">05 · Step 4</div>
+            <h2>We used Skills to learn TLA+</h2>
+          </div>
+
+          <p class="lede tight-lede">
+            Instead of reading everything at once, we used Skills to turn the
+            material into small, repeatable lessons.
+          </p>
+
+          <div class="grid-3">
+            <div class="card guarantee">
+              <span class="card-tag">Short lessons</span>
+              <h3>One idea at a time</h3>
+              <p>
+                Each lesson took one TLA+ idea and tied it to
+                <code>Durable.tla</code>.
+              </p>
+            </div>
+
+            <div class="card guarantee">
+              <span class="card-tag accent">Glossary and cheat sheet</span>
+              <h3>Reference on hand</h3>
+              <p>
+                The words and the operators stayed in one place, so we could
+                look them up without rereading everything.
+              </p>
+            </div>
+
+            <div class="card guarantee">
+              <span class="card-tag">Apply it</span>
+              <h3>Read, try, explain</h3>
+              <p>
+                We read a little, tried it on the spec, and wrote down what we
+                could explain in plain English.
+              </p>
+            </div>
+          </div>
+
+          <div class="callout slim">
+            <span class="callout-kicker">The effect</span>
+            <span>
+              Skills made the learning concrete: read, try, explain.
+            </span>
+          </div>
+        </div>
+
+        <aside class="notes">
+          The Skills were the difference between reading a book and doing
+          exercises. Each lesson was short, tied to the spec, and gave us
+          something we could say out loud.
+        </aside>
+      </section>
+
+      <!-- 07 · RESULT -->
+
+      <section class="slide" id="slide-7" data-title="What came out of it">
+        <div class="slide-inner">
+          <div class="slide-head">
+            <div class="eyebrow">06 · Result</div>
+            <h2>What came out of it</h2>
+          </div>
+
+          <p class="lede tight-lede">
+            The result is a small TLA+ model of the engine’s failure behaviour.
+          </p>
+
+          <div class="stats-row">
+            <div class="stat"><strong>225</strong><span>lines of TLA+</span></div>
+            <div class="stat"><strong>5</strong><span>state variables</span></div>
+            <div class="stat"><strong>7</strong><span>actions</span></div>
+            <div class="stat"><strong>7</strong><span>properties</span></div>
+          </div>
+
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Variable</th>
+                <th>In plain English</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>history</td>
+                <td>The append-only event log for each workflow.</td>
+              </tr>
+              <tr>
+                <td>wfTask</td>
+                <td>Whether a workflow task is none, queued, or leased.</td>
+              </tr>
+              <tr>
+                <td>wk</td>
+                <td>A worker’s local snapshot of the task it leased.</td>
+              </tr>
+              <tr>
+                <td>act</td>
+                <td>Each activity’s status and attempt count.</td>
+              </tr>
+              <tr>
+                <td>crashes</td>
+                <td>How many crashes have happened so far.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="callout slim">
+            <span class="callout-kicker">Claim</span>
+            <span>A reviewable model, not a proof.</span>
+          </div>
+        </div>
+
+        <aside class="notes">
+          The model is deliberately small. Five variables are enough to describe
+          the event history, the work queue, a worker's snapshot, activity
+          retries, and crashes. We have not run TLC yet, so this is a model to
+          review, not a result to trust.
+        </aside>
+      </section>
+
+      <!-- 08 · CONFIDENCE -->
+
+      <section class="slide" id="slide-8" data-title="Confidence">
+        <div class="slide-inner">
+          <div class="slide-head">
+            <div class="eyebrow">07 · Confidence</div>
+            <h2>What I’m confident about — and what I’m not</h2>
+          </div>
+
+          <p class="lede tight-lede">
+            Confidence is not proof, but it is useful to say out loud where I
+            actually am.
+          </p>
+
+          <div class="grid-2">
+            <div class="card guarantee confidence-card confident">
+              <span class="card-tag accent">Confident</span>
+              <h3>What I would defend</h3>
+              <ul class="promise-list">
+                <li>The vocabulary and the written spec are solid.</li>
+                <li>The failure cases are real and worth modelling.</li>
+                <li>The five-variable model is readable.</li>
+              </ul>
+            </div>
+
+            <div class="card guarantee confidence-card unsure">
+              <span
+                class="card-tag"
+                style="color: var(--amber); border-color: rgba(251, 191, 36, 0.35)"
+              >
+                Still unsure
+              </span>
+              <h3>What I would question</h3>
+              <ul class="promise-list">
+                <li>Whether five variables are the right level of detail.</li>
+                <li>Whether I chose the right properties.</li>
+                <li>Whether the model connects clearly back to the code.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout slim">
+            <span class="callout-kicker">Why show this</span>
+            <span>I would rather show the uncertainty than hide it.</span>
+          </div>
+        </div>
+
+        <aside class="notes">
+          I am confident about the vocabulary and the written spec. I am less
+          confident about the level of abstraction and the property set. Saying
+          that out loud is more useful than pretending the work is finished.
+        </aside>
+      </section>
+
+      <!-- 09 · ADVICE -->
+
+      <section class="slide" id="slide-9" data-title="Where I'd like advice">
+        <div class="slide-inner">
+          <div class="slide-head">
+            <div class="eyebrow">08 · Discussion</div>
+            <h2>Where I’d like your advice</h2>
+          </div>
+
+          <p class="lede tight-lede">
+            Three questions I would like to discuss before going further.
+          </p>
+
+          <div class="grid-3">
+            <div class="card guarantee question-card">
+              <div class="question-num">1</div>
+              <h3>Level of detail</h3>
+              <p>Is five variables the right abstraction for this model?</p>
+            </div>
+
+            <div class="card guarantee question-card">
+              <div class="question-num">2</div>
+              <h3>Properties</h3>
+              <p>Are these the right things to check, especially liveness?</p>
+            </div>
+
+            <div class="card guarantee question-card">
+              <div class="question-num">3</div>
+              <h3>Connection</h3>
+              <p>How should I link the TLA+ model back to the code?</p>
+            </div>
+          </div>
+
+          <div class="callout slim">
+            <span class="callout-kicker">Status</span>
+            <span>
+              No TLC run yet. I’d rather hear feedback before I run it.
+            </span>
+          </div>
+        </div>
+
+        <aside class="notes">
+          These are the three questions I most want to ask. The first is about
+          abstraction, the second about properties, the third about
+          traceability. I would rather hear feedback now than after running TLC.
+        </aside>
+      </section>
+
+      <!-- 10 · THANK YOU -->
+
+      <section class="slide" id="slide-10" data-title="Let's discuss">
+        <div class="slide-inner closing-slide">
+          <div class="eyebrow">09 · Thank you</div>
+
+          <h2 class="closing-title">Let’s discuss</h2>
+
+          <p class="lede tight-lede">
+            This is a work in progress. I’d rather leave with better questions
+            than a polished story.
+          </p>
+
+          <div class="closing-grid">
+            <div class="closing-card">
+              <span class="panel-label">What I’m taking away</span>
+              <p>
+                The value is not the model alone. It is the vocabulary and the
+                assumptions I can now point at.
+              </p>
+            </div>
+
+            <div class="closing-card">
+              <span class="panel-label">What I’d like from you</span>
+              <p>
+                A steer on the level of detail, the property set, and how to
+                connect the model to the code.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="notes">
+          Thank you. The short version is: we started with the words and the
+          spec, read more, watched a practical talk, used Skills to learn TLA+,
+          and ended with a small model. I would like feedback on the level of
+          detail, the properties, and the connection to the code.
+        </aside>
+      </section>
+    </main>
+
+    <nav class="controls" aria-label="Presentation controls">
+      <button
+        class="control-btn"
+        id="btn-prev"
+        type="button"
+        title="Previous slide (←)"
+        aria-label="Previous slide"
+      >
+        ←
+      </button>
+
+      <span class="slide-counter" id="slide-counter">1 / 10</span>
+
+      <button
+        class="control-btn"
+        id="btn-next"
+        type="button"
+        title="Next slide (→)"
+        aria-label="Next slide"
+      >
+        →
+      </button>
+
+      <span class="control-sep" aria-hidden="true"></span>
+
+      <button
+        class="control-btn text-btn"
+        id="btn-notes"
+        type="button"
+        title="Toggle speaker notes (N)"
+      >
+        Notes
+      </button>
+
+      <button
+        class="control-btn text-btn"
+        id="btn-doc"
+        type="button"
+        title="Toggle document view (D)"
+      >
+        Document
+      </button>
+
+      <button
+        class="control-btn text-btn"
+        id="btn-full"
+        type="button"
+        title="Fullscreen (F)"
+      >
+        Full
+      </button>
+    </nav>
+
+    <div class="hint" id="hint">
+      ← → navigate · N notes · D document view · F fullscreen
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
